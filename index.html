@@ -383,7 +383,7 @@ tbody tr:hover{background:var(--cream-50);}
 /* bar chart (css-only) */
 .bars{display:flex; align-items:flex-end; gap:14px; height:170px; padding-top:10px;}
 .bar-col{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%;}
-.bar-fill{width:100%; max-width:38px; background:linear-gradient(180deg, var(--gold-500), var(--red-700)); border-radius:5px 5px 0 0; transition:height .4s;}
+.bar-fill{width:100%; max-width:38px; background:linear-gradient(180deg, var(--gold-500), var(--red-800)); border-radius:5px 5px 0 0; transition:height .4s;}
 .bar-label{margin-top:8px; font-size:10.5px; text-align:center; color:var(--grey-600); font-weight:700;}
 .bar-val{font-size:11px; font-weight:800; color:var(--ink-700); margin-bottom:4px;}
 
@@ -1288,6 +1288,7 @@ function renderAdminPrograms(){
       '<div class="card-head" style="margin-bottom:6px;"><h3 style="font-size:14px;">'+escapeHtml(p.code)+'</h3><span class="stamp '+(p.active?"active":"inactive")+'">'+(p.active?"active":"inactive")+'</span></div>' +
       '<p class="small muted" style="margin:0;">'+escapeHtml(p.name)+'</p>' +
       '<p class="small" style="margin-top:8px;">'+offeringCount+' curriculum entries</p>' +
+      '<button class="btn btn-danger btn-sm" style="margin-top:10px;" onclick="event.stopPropagation(); App.deleteProgram(\''+p.code+'\')">Delete</button>' +
     '</div>';
   }).join("");
 
@@ -1690,6 +1691,21 @@ App.saveProgram = function(){
   progViewCode = code;
   closeModal(); render();
   toast("Program added.", "success");
+};
+App.deleteProgram = function(code){
+  var offeringCount = db("offerings").filter(function(o){return o.program===code;}).length;
+  var studentCount = db("users").filter(function(u){return u.role==="student" && u.program===code;}).length;
+  if(offeringCount>0 || studentCount>0){
+    toast("Can't delete "+code+": it still has "+offeringCount+" curriculum entr"+(offeringCount===1?"y":"ies")+" and "+studentCount+" student(s). Remove those first.", "error");
+    return;
+  }
+  confirmAction("Delete this program?", "This permanently removes "+code+" from the list of programs.", function(){
+    var programs = db("programs").filter(function(p){return p.code!==code;});
+    saveDb("programs", programs);
+    if(progViewCode===code){ progViewCode = programs.length ? programs[0].code : null; }
+    render();
+    toast("Program deleted.");
+  });
 };
 App.openOfferingForm = openOfferingForm;
 App.editOffering = function(id){ openOfferingForm(id); };
