@@ -191,13 +191,14 @@ function db(key){
 function saveDb(key, val){ lsSet(LS_KEYS[key], val); }
 
 async function loadEnrollmentSettings(){
-  var url = "https://firestore.googleapis.com/v1/projects/" + FIRESTORE_PROJECT +
-    "/databases/(default)/documents/" + ENROLLMENT_SETTINGS_PATH;
+  var apiUrl = document.querySelector('meta[name="enrollment-settings-url"]')?.content;
+  var url = apiUrl || ("https://firestore.googleapis.com/v1/projects/" + FIRESTORE_PROJECT +
+    "/databases/(default)/documents/" + ENROLLMENT_SETTINGS_PATH);
   var response = await fetch(url, {cache:"no-store", signal:AbortSignal.timeout(5000)});
-  if(!response.ok) throw new Error("Firestore returned HTTP " + response.status);
+  if(!response.ok) throw new Error("Enrollment settings request returned HTTP " + response.status);
 
-  var document = await response.json();
-  var fields = document.fields || {};
+  var settingsDocument = await response.json();
+  var fields = settingsDocument.fields || {};
   var schoolYear = fields.schoolYear?.stringValue;
   var campus = fields.campus?.stringValue;
   var semester = Number(fields.semester?.integerValue);

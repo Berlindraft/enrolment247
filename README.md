@@ -9,12 +9,15 @@ A browser-based enrollment demo for Cebu Technological University Main Campus. T
 
 ## Run locally
 
-1. Clone the repository and open `index.html` in a modern browser. The app runs without an installation or build step.
-2. Select **Register** to try the student workflow, or use the demo registrar credentials shown on the sign-in screen.
+1. Clone the repository and run `npm start` from the project directory with Node.js 22 or later.
+2. Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
+3. Select **Register** to try the student workflow, or use the demo registrar credentials shown on the sign-in screen.
+
+The server uses built-in Node.js modules and reads `HOST` and `PORT` from the environment when set. You can also open `index.html` directly in a modern browser to run the static version.
 
 ## Cloud Firestore
 
-The app reads the `publicSettings/enrollment` document in the default database of Firebase project `rinta-ec7c5` when the page loads.
+The app reads the `publicSettings/enrollment` document in the default database of Firebase project `rinta-ec7c5` when the page loads. When Node.js serves the site, the browser calls `GET /api/settings` and the server reads the document from Firestore. The static version reads it directly from Firestore.
 
 | Field | Firestore type | Purpose |
 | --- | --- | --- |
@@ -42,3 +45,4 @@ The published site reads the same Firestore document. See [GitHub Pages publishi
 | [`index.html`](index.html) | Page entry point and links to the stylesheet and script |
 | [`styles.css`](styles.css) | Layout, component styles, and print styles |
 | [`app.js`](app.js) | Student and registrar workflows, browser storage, and the Firestore request |
+| [`server.mjs`](server.mjs) | HTTP server and read-only Firestore settings endpoint |
