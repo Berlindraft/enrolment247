@@ -1,48 +1,109 @@
 # CTU Main Campus Enrollment System
 
-A browser-based enrollment demo for Cebu Technological University Main Campus. The app uses HTML, CSS, and JavaScript and reads shared academic term settings from Cloud Firestore.
+An enrollment demo built with HTML, CSS, JavaScript, Node.js, and Cloud Firestore.
+
+[Open website](https://enrolment247.onrender.com) · [GitHub Pages](https://berlindraft.github.io/enrolment247/)
 
 ## Features
 
-- **Student portal** — Register a demo account, select subjects, submit and track an enrollment application, and print a Certificate of Registration after approval.
-- **Registrar dashboard** — Review applications, manage student records and subject offerings, and view enrollment reports.
+- Students can register, choose subjects, track applications, and print approved registration certificates.
+- Registrars can review applications, manage students and curriculum, and view reports.
 
-## Run locally
+## Quick start
 
-1. Clone the repository and run `npm start` from the project directory with Node.js 22 or later.
-2. Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
-3. Select **Register** to try the student workflow, or use the demo registrar credentials shown on the sign-in screen.
+With Node.js 22 or later installed, run `npm start` and open [localhost](http://127.0.0.1:3000). Demo registrar credentials appear on the sign-in screen. The server accepts `HOST` and `PORT` environment variables.
 
-The server uses built-in Node.js modules and reads `HOST` and `PORT` from the environment when set. You can also open `index.html` directly in a modern browser to run the static version.
+## Data storage
 
-## Cloud Firestore
+The server reads shared term settings from Firestore through `GET /api/settings`. The static version reads Firestore directly. Update `publicSettings/enrollment` in Firebase project `rinta-ec7c5`, then reload the page. The fields are `schoolYear`, `semester`, `enrollmentOpen`, and `campus`.
 
-The app reads the `publicSettings/enrollment` document in the default database of Firebase project `rinta-ec7c5` when the page loads. When Node.js serves the site, the browser calls `GET /api/settings` and the server reads the document from Firestore. The static version reads it directly from Firestore.
+Accounts, applications, and curriculum changes use each browser’s local storage. Use sample data for the demo.
 
-| Field | Firestore type | Purpose |
-| --- | --- | --- |
-| `schoolYear` | String | Academic year, such as `2026–2027` |
-| `semester` | Integer | `1` for first semester, `2` for second semester, or `3` for summer |
-| `enrollmentOpen` | Boolean | Whether students can submit applications |
-| `campus` | String | Campus name |
+## JavaScript topics
 
-Update the shared values in [Firebase Console](https://console.firebase.google.com/project/rinta-ec7c5/firestore/databases/-default-/data/~2FpublicSettings~2Fenrollment), then reload the app. The Firestore rules allow a public read of this document and deny client writes and collection listing. If the request fails, the app uses its local demo settings.
+Examples come from [app.js](app.js). The factory and singleton snippets show excerpts of their implementations.
 
-Demo sign-in, student profiles, applications, and curriculum changes use browser storage. Each browser has its own demo data. Use sample data for testing.
+### 1. Arrays
 
-## Publish on GitHub Pages
+Arrays hold available schedule days.
 
-1. Commit and push `index.html`, `styles.css`, and `app.js` to the same branch.
-2. In the GitHub repository, open **Settings → Pages** and select **Deploy from a branch**.
-3. Select the branch you pushed to and **/(root)**, then save. Open the published URL shown under **Pages** once deployment finishes.
+```js
+var DAY_POOL = ["MWF", "TTH", "MW", "TH", "S", "MWF", "TTH"];
+```
 
-The published site reads the same Firestore document. See [GitHub Pages publishing instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+### 2. Objects
 
-## Project files
+`LS_KEYS` groups related storage keys.
+
+```js
+// Properties of the LS_KEYS object
+LS_KEYS.users;       // "ctu_users"
+LS_KEYS.enrollments; // "ctu_enrollments"
+```
+
+### 3. Functions
+
+`pick()` returns a random array item.
+
+```js
+function pick(arr){
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+```
+
+### 4. Factory
+
+`makeOffering()` creates a new subject offering object for each call.
+
+```js
+// Inside makeOffering(programCode, year, sem, row)
+return {
+  id: uid("off"),
+  program: programCode,
+  year: year,
+  sem: sem,
+  code: row[0],
+  title: row[1],
+  // Additional schedule and capacity fields follow.
+};
+```
+
+### 5. Variables
+
+Variables store configuration and values that change during execution.
+
+```js
+var FIRESTORE_PROJECT = "rinta-ec7c5";
+var cloudSettings = null;
+```
+
+### 6. Singleton Pattern
+
+`AppState` keeps one state object inside a closure. Every call to `getInstance()` returns the same object within the running app.
+
+```js
+// Inside AppState.getInstance()
+if(!instance){
+  instance = {
+    session: lsGet(LS_KEYS.session, null),
+    route: "dashboard",
+    routeParams: {},
+    sidebarOpen: false,
+    enrollDraft: null
+  };
+}
+return instance;
+
+// All app actions use this shared state.
+var S = AppState.getInstance();
+// AppState.getInstance() === S evaluates to true.
+```
+
+## Project structure
 
 | File | Purpose |
 | --- | --- |
-| [`index.html`](index.html) | Page entry point and links to the stylesheet and script |
-| [`styles.css`](styles.css) | Layout, component styles, and print styles |
-| [`app.js`](app.js) | Student and registrar workflows, browser storage, and the Firestore request |
-| [`server.mjs`](server.mjs) | HTTP server and read-only Firestore settings endpoint |
+| [index.html](index.html) | Website entry point |
+| [styles.css](styles.css) | Layout and print styles |
+| [app.js](app.js) | Student and registrar workflows |
+| [server.mjs](server.mjs) | Website server and Firestore settings API |

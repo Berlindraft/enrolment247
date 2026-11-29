@@ -176,13 +176,26 @@ if(!lsGet(LS_KEYS.seeded,false)){ seedAll(); }
 /* ================================================================
    APP STATE
    ================================================================ */
-var S = {
-  session: lsGet(LS_KEYS.session, null),
-  route: "dashboard",
-  routeParams: {},
-  sidebarOpen: false,
-  enrollDraft: null // {year, sem, chosen:[offeringId]}
-};
+var AppState = (function(){
+  var instance;
+
+  return Object.freeze({
+    getInstance: function(){
+      if(!instance){
+        instance = {
+          session: lsGet(LS_KEYS.session, null),
+          route: "dashboard",
+          routeParams: {},
+          sidebarOpen: false,
+          enrollDraft: null // {year, sem, chosen:[offeringId]}
+        };
+      }
+      return instance;
+    }
+  });
+})();
+
+var S = AppState.getInstance();
 
 function db(key){
   if(key==="settings" && cloudSettings) return {...cloudSettings};
